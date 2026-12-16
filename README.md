@@ -1,6 +1,6 @@
 # harness
 
-Self-evolving Python 3.12+ coding agent harness built on [`github-copilot-sdk`](https://github.com/microsoft/copilot-sdk), [`pydantic-settings`](https://docs.pydantic.dev/latest/concepts/pydantic_settings/#cli-support), [`mcp`](https://github.com/modelcontextprotocol/python-sdk), and [`a2a-sdk`](https://a2a-protocol.org/v0.2.0/sdk/python/).
+Self-evolving Python 3.12+ coding agent harness built on [`github-copilot-sdk`](https://github.com/microsoft/copilot-sdk), [`mem0ai`](https://github.com/mem0ai/mem0), [`pydantic-settings`](https://docs.pydantic.dev/latest/concepts/pydantic_settings/#cli-support), [`mcp`](https://github.com/modelcontextprotocol/python-sdk), and [`a2a-sdk`](https://a2a-protocol.org/v0.2.0/sdk/python/).
 
 > **Current Status — Phase 1 (Typed Architecture Skeleton)**: All 4 architectural layers, Pydantic v2 data contracts, `Protocol` interfaces, capability tokens, and CLI subcommands are defined and verified under `basedpyright` (`strict` mode) and `ruff`, with runtime bodies intentionally stubbed (`raise NotImplementedError`) so interfaces can be reviewed and iterated before implementation.
 
@@ -11,7 +11,7 @@ Self-evolving Python 3.12+ coding agent harness built on [`github-copilot-sdk`](
 - **Workspace Guards & Shadow Checkpoints (`guards/`)**: Read-time `(mtime_ns, sha256)` optimistic file locking against concurrent human+agent edits, `plan`-mode write blocks, `shell.env` injection, and shadow `GIT_INDEX_FILE` snapshots (`/undo`, `/rewind`, `/fork`).
 - **Dual-Ecosystem Plugins & Hot-Reload (`plugins/`, `evolution/`)**: Combines [GitHub Copilot Agent Plugins 1.0](https://docs.github.com/copilot/concepts/agents/copilot-cli/about-cli-plugins) bundles (`plugin.json`, `SKILL.md`, `.agent.md`, `commands/*.md`, `hooks.json`, `.mcp.json`, `lsp.json`) with [OpenCode-style](https://open-code.ai/en/docs/plugins) programmable Python `HarnessPlugin` modules, wildcard `-id` filtering, live hot-reload, and `/evolve` worktree self-modification.
 - **Cross-Model Councils & Anti-Hostility Fleets (`orchestration/`, `review/`)**: `ModelRouter` defaults `rubber_duck` and `code_review` to a different model family than `primary` (plus multi-model councils); `WorktreeManager.merge_changeset` requires an unforgeable `CoordinatorToken` so sibling workers cannot force-merge peer branches.
-- **Three-Tier Memory & Dreaming (`memory/`, `dreaming/`)**: Budget-capped `CORE.md` (user + project), FTS5 `pages/*.md` wiki with 1-hop `[[wiki-links]]` neighbor expansion, pre-compaction memory flush, and 4-phase [Dreaming](https://www.anthropic.com/research/components-of-agent-memory) consolidation ([Claude Dreams pattern](https://platform.claude.com/docs/en/managed-agents/dreams)) with live codebase citation verification, skill synthesis, `--undo` snapshots, and lockfile-guarded idle auto-dreaming.
+- **Open-Source Agent Memory & Dreaming (`memory/`, `dreaming/`)**: Secret-guarded `MemoryStore` and `MemoryBackendProtocol` backed by embedded local [Mem0 (`mem0ai`)](https://github.com/mem0ai/mem0) ([local Qdrant](https://github.com/qdrant/qdrant-client) hybrid vector + BM25 + entity search and SQLite mutation history, with `MEM0_TELEMETRY=false` by default), pre-compaction memory flush, and 4-phase [Dreaming](https://www.anthropic.com/research/components-of-agent-memory) consolidation ([Claude Dreams pattern](https://platform.claude.com/docs/en/managed-agents/dreams)) with live codebase citation verification, skill synthesis, `--undo` snapshots, and lockfile-guarded idle auto-dreaming.
 - **Distributed UI & Multi-Agent Mesh (`ahp/`, `a2a/`, `panels/`, `eval/`)**: [Agent Host Protocol (AHP)](https://microsoft.github.io/agent-host-protocol/specification/overview.html) WebSocket host for two-way live sync with VS Code (`remoteAgentHosts`, `Ctrl+Shift+A`) and client-tunneled tools, [A2A Protocol](https://a2a-protocol.org/latest/specification/) client/server mesh, saveable selector-diff workflow panels, embeddable `HarnessClient` SDK, and `harness eval` regression benchmarking.
 
 ## CLI Surface (`pydantic-settings` `CliApp`)
@@ -24,7 +24,7 @@ harness plugins [--action list|check|reload]
 harness mcp [--action list|serve-stdio|serve-http]
 harness serve [--host 127.0.0.1] [--port 8765] [--enable-a2a]
 harness review [--scope unstaged|staged|branch] [--security] [--models ...]
-harness memory [--action status|search|read|inbox|rebuild] [--target SLUG_OR_QUERY]
+harness memory [--action status|search|list|get|history|delete] [--target QUERY_OR_ID]
 harness dream [--scope user|project] [--steer TEXT] [--dry-run] [--undo]
 harness evolve GOAL [--kind python_plugin|skill|agent_persona|panel|harness_core]
 harness eval SUITE [--label NAME] [--compare-to BASELINE.json]
