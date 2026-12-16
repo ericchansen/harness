@@ -13,6 +13,7 @@ ToolCallId = NewType("ToolCallId", str)
 AgentId = NewType("AgentId", str)
 CheckpointId = NewType("CheckpointId", str)
 ChangesetId = NewType("ChangesetId", str)
+MemoryId = NewType("MemoryId", str)
 DreamId = NewType("DreamId", str)
 PanelId = NewType("PanelId", str)
 PluginId = NewType("PluginId", str)
@@ -95,10 +96,11 @@ class ReasoningEffort(StrEnum):
 
 
 class MemoryScope(StrEnum):
-    """Storage partition for CORE.md and wiki memory pages."""
+    """Entity scope mapped onto Mem0 user_id, agent_id (project), and run_id (session)."""
 
     USER = "user"
     PROJECT = "project"
+    SESSION = "session"
 
 
 class PermissionAction(StrEnum):

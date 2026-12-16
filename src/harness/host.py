@@ -84,7 +84,7 @@ class HarnessHost:
 
     @property
     def memory(self) -> MemoryStore:
-        """Three-tier Markdown + FTS5 [[wiki-links]] memory store."""
+        """Secret-guarded Mem0 (`mem0ai`) agent memory store."""
         raise NotImplementedError
 
     @property

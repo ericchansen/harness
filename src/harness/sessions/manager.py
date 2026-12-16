@@ -123,7 +123,7 @@ class SessionManager:
         raise NotImplementedError
 
     async def create(self, request: CreateSessionRequest) -> ManagedSession:
-        """Create a new SDK session with CORE.md sections and infinite-session watermarks."""
+        """Create a new SDK session with pinned Mem0 sections and infinite-session watermarks."""
         raise NotImplementedError
 
     async def resume(
@@ -193,7 +193,7 @@ class SessionManager:
         self,
         event: CompactionStartEvent,
     ) -> PreCompactionFlushReceipt:
-        """Flush durable facts from pre-compaction turns into the MemoryStore inbox."""
+        """Flush durable facts from pre-compaction turns into Mem0 via MemoryStore."""
         raise NotImplementedError
 
     async def handle_compaction_complete(

@@ -142,19 +142,19 @@ class ReviewCommand(BaseModel):
 
 
 class MemoryCommand(BaseModel):
-    """Inspect CORE.md budgets, search FTS5 wiki pages, or view unconsolidated inbox."""
+    """Inspect Mem0 memory status, search memories, read an item, or view history."""
 
-    action: Literal["status", "search", "read", "inbox", "rebuild"] = Field(
+    action: Literal["status", "search", "list", "get", "history", "delete"] = Field(
         default="status",
-        description="Memory store operation.",
+        description="Mem0 memory store operation.",
     )
     target: str | None = Field(
         default=None,
-        description="Search query or wiki page slug.",
+        description="Search query or Mem0 memory ID.",
     )
     scope: MemoryScope | None = Field(
         default=None,
-        description="Optional user or project scope filter.",
+        description="Optional user, project, or session scope filter.",
     )
 
     async def cli_cmd(self) -> None:
@@ -163,11 +163,11 @@ class MemoryCommand(BaseModel):
 
 
 class DreamCommand(BaseModel):
-    """Consolidate undreamed sessions, verify citations, promote CORE.md, or undo."""
+    """Consolidate undreamed sessions, verify citations, update Mem0 memories, or undo."""
 
     scope: MemoryScope | None = Field(
         default=None,
-        description="Consolidate user, project, or both scopes.",
+        description="Consolidate user, project, session, or all scopes.",
     )
     steer: str | None = Field(
         default=None,
@@ -175,7 +175,7 @@ class DreamCommand(BaseModel):
     )
     dry_run: CliImplicitFlag[bool] = Field(
         default=False,
-        description="Preview proposed wiki and CORE.md diffs without writing.",
+        description="Preview proposed Mem0 memory mutations without writing.",
     )
     undo: CliImplicitFlag[bool] = Field(
         default=False,

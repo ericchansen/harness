@@ -6,19 +6,17 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Literal
 
+from pydantic import Field
+
 from harness.config import DreamSettings
-from harness.memory.store import (
-    CoreMemorySnapshot,
-    MemoryInboxEntry,
-    MemoryStore,
-    WikiPage,
-)
+from harness.memory.backends import MemoryRecord
+from harness.memory.store import MemoryStore
 from harness.orchestration.router import ModelRouter
 from harness.plugins.hooks import HookBus
 from harness.review.critic import AdversarialReviewer, CouncilVerdict
 from harness.sdkadapter import CopilotRuntimeProtocol
 from harness.sessions.index import CrossSessionIndex, SessionSummaryRow
-from harness.types import DreamId, FrozenModel, MemoryScope, SessionId
+from harness.types import DreamId, FrozenModel, MemoryId, MemoryScope, SessionId
 
 
 class DreamPhase(StrEnum):
@@ -57,6 +55,17 @@ class SkillSynthesisCandidate(FrozenModel):
     supporting_sessions: tuple[SessionId, ...]
 
 
+class MemoryMutationSpec(FrozenModel):
+    """Consolidated memory add or update proposed by a Dream synthesis pass."""
+
+    target_memory_id: MemoryId | None = None
+    scope: MemoryScope
+    subject: str
+    fact: str
+    citations: tuple[str, ...] = Field(min_length=1)
+    pinned: bool = False
+
+
 class DreamRequest(FrozenModel):
     """Parameters initiating a manual or idle-triggered Dream consolidation run."""
 
@@ -69,24 +78,21 @@ class DreamRequest(FrozenModel):
 
 
 class DreamInputBundle(FrozenModel):
-    """Phase 1 gathered inputs across existing memory, inbox, and session logs."""
+    """Phase 1 gathered inputs across Mem0 memories and undreamed session logs."""
 
     dream_id: DreamId
     request: DreamRequest
     undreamed_sessions: tuple[SessionSummaryRow, ...]
-    inbox_entries: tuple[MemoryInboxEntry, ...]
-    existing_cores: tuple[CoreMemorySnapshot, ...]
-    existing_wiki_slugs: tuple[str, ...]
+    unconsolidated_memories: tuple[MemoryRecord, ...]
+    existing_memories: tuple[MemoryRecord, ...]
 
 
 class DreamSynthesisPlan(FrozenModel):
-    """Phase 3 proposed memory updates prior to snapshot commit."""
+    """Phase 3 proposed Mem0 memory mutations prior to snapshot commit."""
 
     dream_id: DreamId
-    pages_to_upsert: tuple[WikiPage, ...] = ()
-    slugs_to_prune: tuple[tuple[MemoryScope, str], ...] = ()
-    updated_user_core: str | None = None
-    updated_project_core: str | None = None
+    memories_to_upsert: tuple[MemoryMutationSpec, ...] = ()
+    memory_ids_to_delete: tuple[MemoryId, ...] = ()
     skill_candidates: tuple[SkillSynthesisCandidate, ...] = ()
     critic_verdict: CouncilVerdict | None = None
     changelog_markdown: str
@@ -96,10 +102,10 @@ class DreamSnapshot(FrozenModel):
     """Reversible pre-dream backup metadata enabling `harness dream --undo`."""
 
     dream_id: DreamId
-    snapshot_dir: Path
+    snapshot_path: Path
     created_at: datetime
     sessions_marked: tuple[SessionId, ...]
-    inbox_ids_marked: tuple[int, ...]
+    mutated_memory_ids: tuple[MemoryId, ...]
 
 
 class DreamReport(FrozenModel):
@@ -108,9 +114,9 @@ class DreamReport(FrozenModel):
     dream_id: DreamId
     dry_run: bool
     sessions_consolidated: int
-    inbox_entries_consolidated: int
-    pages_upserted: int
-    pages_pruned: int
+    memories_consolidated: int
+    memories_upserted: int
+    memories_deleted: int
     stale_citations_fixed_or_pruned: int
     staged_skills: tuple[SkillSynthesisCandidate, ...] = ()
     snapshot: DreamSnapshot | None = None
@@ -118,15 +124,15 @@ class DreamReport(FrozenModel):
 
 
 class DreamRollbackReport(FrozenModel):
-    """Result of restoring pre-dream CORE.md, wiki pages, and undreamed flags."""
+    """Result of restoring pre-dream Mem0 records and undreamed session flags."""
 
     dream_id: DreamId
-    restored_files: tuple[Path, ...]
+    memories_restored: int
     sessions_unmarked: int
 
 
 class DreamRunner:
-    """Mines transcripts, verifies citations against code, updates wiki/CORE.md, and snapshots."""
+    """Mines transcripts, verifies citations against code, consolidates Mem0, and snapshots."""
 
     def __init__(
         self,
@@ -141,7 +147,7 @@ class DreamRunner:
         raise NotImplementedError
 
     async def gather(self, request: DreamRequest) -> DreamInputBundle:
-        """Phase 1: Load undreamed sessions, unconsolidated inbox items, and wiki state."""
+        """Phase 1: Load undreamed sessions and unconsolidated/existing Mem0 records."""
         raise NotImplementedError
 
     async def verify_citations(
@@ -156,7 +162,7 @@ class DreamRunner:
         bundle: DreamInputBundle,
         citation_checks: Sequence[CitationCheck],
     ) -> DreamSynthesisPlan:
-        """Phase 3: Deduplicate, resolve contradictions, promote CORE.md, and run critic gate."""
+        """Phase 3: Deduplicate, resolve contradictions, pin core facts, and run critic gate."""
         raise NotImplementedError
 
     async def apply_with_snapshot(
@@ -164,7 +170,7 @@ class DreamRunner:
         bundle: DreamInputBundle,
         plan: DreamSynthesisPlan,
     ) -> DreamReport:
-        """Phase 4: Save rollback snapshot, write wiki/CORE.md, and stamp dreamed_at."""
+        """Phase 4: Save rollback snapshot, apply Mem0 mutations, and stamp dreamed_at."""
         raise NotImplementedError
 
     async def run(self, request: DreamRequest) -> DreamReport:

@@ -20,7 +20,7 @@ class CompactionSettings(FrozenModel):
     enabled: bool = True
     background_threshold: float = Field(default=0.80, ge=0.10, le=0.99)
     buffer_exhaustion_threshold: float = Field(default=0.95, ge=0.20, le=1.00)
-    flush_to_memory_inbox: bool = True
+    flush_to_memory: bool = True
 
 
 class ModelSlotSpec(FrozenModel):
@@ -77,11 +77,14 @@ class PermissionRuleConfig(FrozenModel):
 
 
 class MemorySettings(FrozenModel):
-    """Budgets and retrieval parameters for the three-tier memory system."""
+    """Configuration and budgets for the open-source Mem0 memory subsystem."""
 
-    user_core_max_bytes: int = 4096
-    project_core_max_bytes: int = 6144
-    wiki_neighbor_hops: int = 1
+    user_id: str = "default"
+    collection_name: str = "harness_memories"
+    vector_provider: str = "qdrant"
+    enable_graph: bool = False
+    disable_telemetry: bool = True
+    core_prompt_max_bytes: int = 4096
     reject_secrets: bool = True
 
 
