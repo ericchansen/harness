@@ -13,6 +13,7 @@ import harness
 from harness.a2a.client import A2AClientBridge
 from harness.cli import main as cli_main
 from harness.config import HarnessConfig
+from harness.memory.backends import Mem0MemoryBackend, MemoryBackendProtocol
 from harness.orchestration.supervisor import RemoteAgentBackendProtocol, SubagentSpawnSpec
 from harness.orchestration.worktree import WorktreeManager
 from harness.sdkadapter import (
@@ -94,6 +95,12 @@ def test_four_layer_acyclic_imports_and_copilot_sdk_isolation() -> None:
                     violations.append(
                         f"{mod_name}:{node.lineno} imports '{target}' outside sdkadapter.py"
                     )
+                if (
+                    target == "mem0" or target.startswith("mem0.")
+                ) and mod_name != "harness.memory.backends":
+                    violations.append(
+                        f"{mod_name}:{node.lineno} imports '{target}' outside memory/backends.py"
+                    )
                 if mod_name == "harness.types" and target.startswith("harness"):
                     violations.append(
                         f"harness.types:{node.lineno} must have zero internal imports ({target})"
@@ -152,6 +159,7 @@ def test_all_modules_import_cleanly_and_expose_full_type_annotations() -> None:
     [
         (CopilotRuntimeProtocol, CopilotSdkRuntimeAdapter),
         (CopilotSessionProtocol, CopilotSdkSessionAdapter),
+        (MemoryBackendProtocol, Mem0MemoryBackend),
         (RemoteAgentBackendProtocol, A2AClientBridge),
     ],
 )
@@ -231,6 +239,9 @@ def test_default_harness_config_and_json_schema_roundtrip() -> None:
     cfg = HarnessConfig()
     assert cfg.routing.critic.cross_family_from_primary is True
     assert cfg.routing.reviewer.cross_family_from_primary is True
+    assert cfg.memory.disable_telemetry is True
+    assert cfg.memory.reject_secrets is True
     schema = HarnessConfig.model_json_schema()
     assert "compaction" in schema["properties"]
+    assert "memory" in schema["properties"]
     assert "dream" in schema["properties"]

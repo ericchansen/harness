@@ -5,13 +5,14 @@ build-backend = "hatchling.build"
 [project]
 name = "harness"
 version = "0.1.0"
-description = "Self-evolving coding agent harness with dual plugins, three-tier memory, Dreaming, cross-model councils, AHP, and A2A."
+description = "Self-evolving coding agent harness with dual plugins, Mem0 memory, Dreaming, cross-model councils, AHP, and A2A."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
   "a2a-sdk>=1.0.0",
   "github-copilot-sdk>=1.0.35",
   "mcp>=1.25.0",
+  "mem0ai>=2.2.0",
   "prompt-toolkit>=3.0.48",
   "pydantic>=2.10.0",
   "pydantic-settings>=2.10.0",
